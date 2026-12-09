@@ -56,7 +56,9 @@ def majority_baseline_accuracy(y_train, y_test):
 #       Using the test data for mu/sd would be cheating ("data leakage").
 # Expected: X_train_scaled.mean() is about 0.0 and X_train_scaled.std() is about 1.0.
 def standardize(X_train, X_test):
-    todo(4, "scale with the training mean and std")
+    X_train_scaled = (X_train - X_train.mean(axis=0)) / X_train.std(axis=0)
+    X_test_scaled = (X_test - X_test.mean(axis=0)) / X_test.std(axis=0)
+    return X_train_scaled, X_test_scaled
 
 
 # YOUR TURN (5): the sigmoid function, the heart of logistic regression (Ng week 3).
@@ -64,7 +66,8 @@ def standardize(X_train, X_test):
 # Hint: np.exp(-z). Clip z to [-500, 500] first so huge numbers do not overflow.
 # Expected: sigmoid(0) = 0.5, sigmoid(10) is about 0.99995, sigmoid(-10) is about 0.00005.
 def sigmoid(z):
-    todo(5, "1 / (1 + exp(-z))")
+    z = np.clip(z, -500, 500)
+    return 1 / (1 + np.exp(-z))
 
 
 # YOUR TURN (6): predicted probability of spam.
@@ -72,15 +75,17 @@ def sigmoid(z):
 # Hint: X @ w is a matrix times a vector; b is a single number added to every row.
 # Expected: with w and b all zero every probability is exactly 0.5.
 def predict_proba(X, w, b):
-    todo(6, "sigmoid(X @ w + b)")
-
+    z = X @ w + b
+    return sigmoid(z)
 
 # YOUR TURN (7): the logistic loss (cross-entropy): how wrong are the probabilities?
 # Goal: return the average of  -( y*log(p) + (1-y)*log(1-p) ).
 # Hint: clip p to [1e-12, 1 - 1e-12] first so log(0) never happens.
 # Expected: with p all 0.5 the loss is 0.6931 (that is ln 2).
 def log_loss(y, p):
-    todo(7, "mean of -(y*log(p) + (1-y)*log(1-p))")
+    p = np.clip(p, 1e-12, 1 - 1e-12)
+    loss = -(y * np.log(p) + (1 - y) * np.log(1 - p))
+    return np.mean(loss)
 
 
 # YOUR TURN (8): the gradient (which way to nudge w and b to lower the loss).
@@ -89,15 +94,19 @@ def log_loss(y, p):
 # Hint: X.T is X flipped so rows become columns.
 # Expected: check_blanks.py compares your answer against a slow loop-based version.
 def gradient(X, y, p):
-    todo(8, "dw = X.T @ (p - y) / m, db = mean(p - y)")
-
-
+    e = p - y
+    m = len(y)
+    dw = X.T @ e / m
+    db = e.mean()
+    return dw, db
 # YOUR TURN (9): one gradient descent step.
 # Goal: return (new_w, new_b), each moved a small step AGAINST its gradient.
 # Hint: new_w = w - lr * dw (same idea for b). lr is the learning rate.
 # Expected: w=1, dw=0.5, lr=0.1 -> new w = 0.95.
 def update_params(w, b, dw, db, lr):
-    todo(9, "w - lr*dw, b - lr*db")
+    new_w = w - lr * dw
+    new_b = b - lr * db 
+    return new_w, new_b
 
 
 # YOUR TURN (10): count the four kinds of results.
@@ -107,7 +116,22 @@ def update_params(w, b, dw, db, lr):
 # Hint: ((y_pred == 1) & (y_true == 0)).sum() counts the false positives.
 # Expected: y_true=[1,1,0,0], y_pred=[1,0,1,0] -> (1, 1, 1, 1).
 def confusion_counts(y_true, y_pred):
-    todo(10, "tp, fp, fn, tn")
+    tp = 0;
+    fp = 0;
+    fn = 0;
+    tn = 0;
+    for i in range(len(y_pred)):
+        if y_pred[i] == 1 and y_true[i] == 1:
+            tp += 1
+        elif y_pred[i] == 1 and y_true[i] == 0:
+            fp += 1
+        elif y_pred[i] == 0 and y_true[i] == 1:
+            fn += 1
+        else:
+            tn += 1
+    print(y_true, y_pred)
+    print(tp, fp, fn, tn)
+    return tp, fp, fn, tn 
 
 
 # YOUR TURN (11): precision and recall from those counts.
@@ -116,7 +140,9 @@ def confusion_counts(y_true, y_pred):
 # Hint: if a denominator is 0, return 0.0 for that number.
 # Expected: tp=8, fp=2, fn=4 -> (0.8, 0.6667).
 def precision_recall(tp, fp, fn):
-    todo(11, "tp/(tp+fp) and tp/(tp+fn)")
+    precision = tp / (tp + fp) 
+    recall = tp / (tp + fn)
+    return(precision, recall)
 
 
 # YOUR TURN (12): choose how sure the model must be before it says "spam".
